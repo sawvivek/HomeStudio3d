@@ -30,10 +30,14 @@ app.set('json replacer', (_key: string, value: unknown) => (typeof value === 'bi
 app.disable('x-powered-by');
 app.use(helmet());
 
-const allowedOrigins = (process.env.WEB_ORIGIN ?? 'http://localhost:5173')
+const allowedOrigins = (process.env.WEB_ORIGIN ?? 'http://localhost:5173,http://127.0.0.1:5173')
   .split(',')
   .map((origin) => origin.trim())
   .filter(Boolean);
+
+const isLocalDevOrigin = (origin: string) =>
+  process.env.NODE_ENV !== 'production' &&
+  /^https?:\/\/(localhost|127\.0\.0\.1|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+)(:\d+)?$/i.test(origin);
 
 app.use(
   cors({
@@ -42,6 +46,7 @@ app.use(
         !origin ||
         allowedOrigins.includes('*') ||
         allowedOrigins.includes(origin) ||
+        isLocalDevOrigin(origin) ||
         (process.env.VERCEL_URL && origin === `https://${process.env.VERCEL_URL}`)
       ) {
         return callback(null, true);
