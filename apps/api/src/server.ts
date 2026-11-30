@@ -60,7 +60,8 @@ app.get('/api/v1/health', async (_req, res) => {
   try {
     await prisma.$queryRaw`SELECT 1`;
     res.json({ status: 'ok', database: 'connected', service: 'homestudio-api' });
-  } catch {
+  } catch (error) {
+    console.error('Database health check failed:', error);
     res.status(503).json({ status: 'degraded', database: 'unavailable', service: 'homestudio-api' });
   }
 });
