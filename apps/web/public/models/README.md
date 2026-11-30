@@ -1,0 +1,1 @@
+Place the builder-approved, licensed apartment GLB asset in this directory (for example `apartment-2bhk.glb`). The current Studio renders procedural sample geometry and does not load an external GLB yet. Keep the final compressed model below 30 MB and use the slot names documented in `docs/model-contract.md`.

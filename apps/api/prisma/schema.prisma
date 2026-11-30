@@ -1,0 +1,157 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  BUYER
+  SALES_EXECUTIVE
+  ADMIN
+}
+
+enum DesignStatus {
+  DRAFT
+  CONFIRMED
+}
+
+enum PricingType {
+  PER_SQFT
+  FIXED
+}
+
+model User {
+  id           String   @id @default(uuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(BUYER)
+  designs      Design[]
+  salesAssignments SalesAssignment[] @relation("SalesAssignedBuyers")
+  assignedBySales SalesAssignment[] @relation("BuyerAssignedSales")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+model Project {
+  id          String   @id @default(uuid())
+  name        String
+  slug        String   @unique
+  description String
+  location    String
+  published   Boolean  @default(false)
+  units       Unit[]
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+model Unit {
+  id           String   @id @default(uuid())
+  projectId    String
+  project      Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  name         String
+  configuration String
+  areaSqFt     Float
+  basePricePaise BigInt
+  published    Boolean @default(false)
+  rooms        Room[]
+  designs      Design[]
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  @@index([projectId])
+}
+model Room {
+  id       String @id @default(uuid())
+  unitId   String
+  unit     Unit   @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  name     String
+  sortOrder Int @default(0)
+  surfaces Surface[]
+  @@index([unitId])
+}
+model Surface {
+  id          String @id @default(uuid())
+  roomId      String
+  room        Room   @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  name        String
+  slotKey     String
+  areaSqFt    Float
+  category    String
+  defaultFinishId String?
+  defaultFinish Finish? @relation("DefaultFinish", fields: [defaultFinishId], references: [id])
+  selections  DesignSelection[]
+  compatible  SurfaceFinish[]
+  @@unique([roomId, slotKey])
+}
+model Finish {
+  id          String @id @default(uuid())
+  name        String
+  category    String
+  colorHex    String?
+  textureUrl  String?
+  pricePaise  BigInt
+  pricingType PricingType
+  active      Boolean @default(true)
+  defaultFor  Surface[] @relation("DefaultFinish")
+  compatible SurfaceFinish[]
+  selections  DesignSelection[]
+  createdAt   DateTime @default(now())
+  @@index([category, active])
+}
+model SurfaceFinish {
+  surfaceId String
+  finishId  String
+  surface   Surface @relation(fields: [surfaceId], references: [id], onDelete: Cascade)
+  finish    Finish  @relation(fields: [finishId], references: [id], onDelete: Cascade)
+  @@id([surfaceId, finishId])
+}
+model Design {
+  id                String @id @default(uuid())
+  userId            String
+  user              User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  unitId            String
+  unit              Unit   @relation(fields: [unitId], references: [id])
+  name              String
+  status            DesignStatus @default(DRAFT)
+  totalUpgradePaise BigInt @default(0)
+  basePriceSnapshotPaise BigInt @default(0)
+  selections        DesignSelection[]
+  shareTokenHash    String? @unique
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  @@index([userId, updatedAt])
+}
+model DesignSelection {
+  id             String @id @default(uuid())
+  designId       String
+  design         Design @relation(fields: [designId], references: [id], onDelete: Cascade)
+  surfaceId      String
+  surface        Surface @relation(fields: [surfaceId], references: [id])
+  finishId       String
+  finish         Finish @relation(fields: [finishId], references: [id])
+  priceSnapshotPaise BigInt
+  @@unique([designId, surfaceId])
+}
+model AuditLog {
+  id        String @id @default(uuid())
+  actorId   String?
+  action    String
+  entity    String
+  entityId  String?
+  metadata  Json?
+  createdAt DateTime @default(now())
+  @@index([createdAt])
+}
+
+model SalesAssignment {
+  id        String   @id @default(uuid())
+  salesId   String
+  buyerId   String
+  sales     User     @relation("SalesAssignedBuyers", fields: [salesId], references: [id], onDelete: Cascade)
+  buyer     User     @relation("BuyerAssignedSales", fields: [buyerId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  @@unique([salesId, buyerId])
+  @@index([buyerId])
+}

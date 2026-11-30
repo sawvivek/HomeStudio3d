@@ -1,0 +1,147 @@
+openapi: 3.0.3
+info:
+  title: HomeStudio 3D API
+  version: 1.0.0
+  description: REST API for projects, finishes, pricing, saved designs and role workspaces.
+servers:
+  - url: http://localhost:4000/api/v1
+paths:
+  /health:
+    get:
+      summary: API and database health
+      responses:
+        '200': { description: Healthy }
+        '503': { description: Database unavailable }
+  /auth/register:
+    post:
+      summary: Register a buyer account
+      responses:
+        '201': { description: Buyer account created }
+        '400': { description: Invalid input }
+        '409': { description: Email already exists }
+  /auth/login:
+    post:
+      summary: Log in
+      responses:
+        '200': { description: Access token and user }
+        '401': { description: Invalid credentials }
+        '429': { description: Rate limit exceeded }
+  /projects:
+    get:
+      summary: List published projects and units
+      responses:
+        '200': { description: Project list }
+  /units/{id}:
+    get:
+      summary: Get unit rooms, surfaces and compatible finishes
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Unit detail }
+        '404': { description: Unit not found }
+  /pricing/quote:
+    post:
+      summary: Calculate an indicative server-side quote
+      responses:
+        '200': { description: Quote and per-surface breakdown }
+        '422': { description: Invalid or unavailable finish }
+  /designs:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Save a design; prices are recalculated by the server
+      responses:
+        '201': { description: Saved design }
+        '401': { description: Authentication required }
+        '422': { description: Invalid finish selection }
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: List current user's designs
+      responses:
+        '200': { description: Owned designs }
+  /designs/{id}/share:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Create or rotate a read-only share token
+      responses:
+        '200': { description: Raw token returned once }
+    delete:
+      security: [{ bearerAuth: [] }]
+      summary: Revoke a share token
+      responses:
+        '200': { description: Revoked }
+  /share/{token}:
+    get:
+      summary: Read a shared design without login
+      responses:
+        '200': { description: Limited read-only design projection }
+        '404': { description: Invalid or revoked token }
+  /designs/{id}/confirm:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Confirm and lock a design (assigned Sales or Admin)
+      responses:
+        '200': { description: Confirmed design }
+        '403': { description: Buyer not assigned or role forbidden }
+  /admin/finishes:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: List all finishes (Admin)
+      responses:
+        '200': { description: Finish catalogue }
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Add a finish (Admin)
+      responses:
+        '201': { description: Finish created }
+  /admin/finishes/{id}:
+    patch:
+      security: [{ bearerAuth: [] }]
+      summary: Edit or enable/disable a finish (Admin)
+      responses:
+        '200': { description: Finish updated }
+    delete:
+      security: [{ bearerAuth: [] }]
+      summary: Disable an unused finish (Admin)
+      responses:
+        '204': { description: Finish disabled }
+  /sales/buyers:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: List assigned buyers (Sales or Admin)
+      responses:
+        '200': { description: Buyers and their designs }
+        '403': { description: Forbidden }
+  /sales/designs:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: List designs for assigned buyers (Sales) or all designs (Admin)
+      responses:
+        '200': { description: Sales design queue }
+  /admin/analytics:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: Return average upgrade and most selected finishes
+      responses:
+        '200': { description: Admin analytics }
+  /admin/audit-logs:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: List recent administrative audit events
+      responses:
+        '200': { description: Audit log records }
+  /admin/sales-assignments:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Assign a buyer to a Sales user
+      responses:
+        '201': { description: Assignment created }
+        '422': { description: User roles do not match }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

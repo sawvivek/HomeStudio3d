@@ -1,0 +1,1 @@
+Place optimized, properly licensed PBR texture sets here when the GLB loading/material pipeline is implemented. Record source and licence in the asset register. Do not add unlicensed product textures.
