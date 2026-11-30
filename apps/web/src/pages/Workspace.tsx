@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import AccountHeader from '../components/AccountHeader';
 import { api } from '../lib/api';
 import { normalizeHex, resolveColorInput } from '../lib/colorResolver';
 
@@ -58,7 +59,7 @@ export function AdminWorkspace() {
   }
 
   return (
-    <WorkspaceShell title="Admin workspace">
+    <WorkspaceShell title="Admin dashboard">
       {error && <p style={{ color: '#a33' }}>{error}</p>}
       {data && (
         <>
@@ -143,7 +144,7 @@ export function SalesWorkspace() {
   }
 
   return (
-    <WorkspaceShell title="Sales workspace">
+    <WorkspaceShell title="Sales dashboard">
       {error && <p style={{ color: '#a33' }}>{error}</p>}
       <div className="feature">
         {buyers.map((b) => (
@@ -177,25 +178,11 @@ export function SalesWorkspace() {
 function WorkspaceShell({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="app-shell">
-      <header className="topbar">
-        <Link to="/" className="brand" style={{ textDecoration: 'none', color: 'inherit' }}>
-          HOME<span>STUDIO</span> 3D
+      <AccountHeader>
+        <Link to="/studio" className="secondary" style={{ textDecoration: 'none' }}>
+          Studio
         </Link>
-        <div style={{ display: 'flex', gap: 12 }}>
-          <Link to="/studio" className="secondary" style={{ textDecoration: 'none' }}>
-            Studio
-          </Link>
-          <button
-            className="secondary"
-            onClick={() => {
-              localStorage.removeItem('hs_token');
-              window.location.href = '/login';
-            }}
-          >
-            Sign out
-          </button>
-        </div>
-      </header>
+      </AccountHeader>
       <main className="page">
         <div className="eyebrow">HomeStudio 3D</div>
         <h1 style={{ fontFamily: 'Georgia,serif', fontWeight: 500 }}>{title}</h1>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import AccountHeader from '../components/AccountHeader';
 import { api } from '../lib/api';
 
 const money = (paise: string) =>
@@ -22,25 +23,11 @@ export default function BuyerDashboard() {
 
   return (
     <div className="app-shell">
-      <header className="topbar">
-        <Link to="/" className="brand" style={{ textDecoration: 'none', color: 'inherit' }}>
-          HOME<span>STUDIO</span> 3D
-        </Link>
-        <div style={{ display: 'flex', gap: 10 }}>
+      <AccountHeader>
           <Link to="/projects" className="secondary" style={{ textDecoration: 'none' }}>
             Explore projects
           </Link>
-          <button
-            className="secondary"
-            onClick={() => {
-              localStorage.removeItem('hs_token');
-              window.location.href = '/login';
-            }}
-          >
-            Sign out
-          </button>
-        </div>
-      </header>
+      </AccountHeader>
       <main className="page">
         <div className="eyebrow">Buyer dashboard</div>
         <h1 style={{ fontFamily: 'Georgia,serif', fontWeight: 500 }}>Welcome to your home studio</h1>

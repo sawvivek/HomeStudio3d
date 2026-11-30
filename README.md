@@ -61,7 +61,9 @@ Public registration can create Buyer accounts only. Sales and Admin accounts are
 - Monorepo structure for the web and API workspaces
 - Public landing page and project listing
 - Buyer registration and login; backend role values are server-assigned
-- Buyer dashboard, saved-design list and design detail views
+- Role-based Buyer, Sales and Admin dashboards, with a profile page and sign-out navigation
+- Development-only quick sign-in buttons for the seeded Buyer, Sales and Admin demo accounts
+- Buyer saved-design list and detail views
 - Admin dashboard metrics and finish catalogue add/enable/disable UI (edit API is available; inline edit UI is pending)
 - Sales dashboard for assigned buyers and design confirmation
 - Procedural 3D apartment with per-room floor colour slots, wall colour slots and separate kitchen cabinet/countertop/backsplash slots
