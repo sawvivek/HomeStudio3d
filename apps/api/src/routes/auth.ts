@@ -5,27 +5,58 @@ import jwt from 'jsonwebtoken';
 import { prisma } from '../server.js';
 import { requireAuth, type AuthRequest } from '../middleware/auth.js';
 const router = Router();
-const credentials = z.object({ email: z.string().email().transform(v => v.toLowerCase().trim()), password: z.string().min(10).max(128) });
+const credentials = z.object({
+  email: z.string().email().transform((v) => v.toLowerCase().trim()),
+  password: z.string().min(10).max(128),
+});
+
+const ROLE_LABEL: Record<'BUYER' | 'SALES_EXECUTIVE' | 'ADMIN', string> = {
+  BUYER: 'Buyer',
+  SALES_EXECUTIVE: 'Seller',
+  ADMIN: 'Admin',
+};
+
 function issueToken(user: { id: string; role: string }) {
   const secret = process.env.JWT_SECRET;
   if (!secret || secret.length < 32) throw new Error('JWT_SECRET must be configured with at least 32 characters.');
   return jwt.sign({ id: user.id, role: user.role }, secret, { expiresIn: '15m' });
 }
+
 router.post('/register', async (req, res, next) => {
   try {
-    const data = credentials.extend({ name: z.string().trim().min(2).max(80) }).parse(req.body);
+    // Public registration allows Buyer or Seller (SALES_EXECUTIVE) only; Admin cannot be self-registered.
+    const data = credentials
+      .extend({
+        name: z.string().trim().min(2).max(80),
+        role: z.enum(['BUYER', 'SALES_EXECUTIVE']).default('BUYER'),
+      })
+      .parse(req.body);
     const exists = await prisma.user.findUnique({ where: { email: data.email } });
-    if (exists) return res.status(409).json({ error: 'EMAIL_EXISTS' });
-    // Public registration always creates BUYER. Role assignment is admin-only.
-    const user = await prisma.user.create({ data: { name: data.name, email: data.email, passwordHash: await bcrypt.hash(data.password, 12), role: 'BUYER' } });
+    if (exists) return res.status(409).json({ error: 'EMAIL_EXISTS', message: 'An account with this email already exists.' });
+    const user = await prisma.user.create({
+      data: { name: data.name, email: data.email, passwordHash: await bcrypt.hash(data.password, 12), role: data.role },
+    });
     res.status(201).json({ token: issueToken(user), user: { id: user.id, name: user.name, email: user.email, role: user.role } });
   } catch (e) { next(e); }
 });
+
 router.post('/login', async (req, res, next) => {
   try {
-    const data = credentials.parse(req.body);
+    const data = credentials
+      .extend({
+        role: z.enum(['BUYER', 'SALES_EXECUTIVE', 'ADMIN']).optional(),
+      })
+      .parse(req.body);
     const user = await prisma.user.findUnique({ where: { email: data.email } });
-    if (!user || !(await bcrypt.compare(data.password, user.passwordHash))) return res.status(401).json({ error: 'INVALID_CREDENTIALS', message: 'Email or password is incorrect.' });
+    if (!user || !(await bcrypt.compare(data.password, user.passwordHash))) {
+      return res.status(401).json({ error: 'INVALID_CREDENTIALS', message: 'Email or password is incorrect.' });
+    }
+    if (data.role && user.role !== data.role) {
+      return res.status(403).json({
+        error: 'ROLE_MISMATCH',
+        message: `This email is registered as ${ROLE_LABEL[user.role]}. Choose ${ROLE_LABEL[user.role]} to sign in.`,
+      });
+    }
     res.json({ token: issueToken(user), user: { id: user.id, name: user.name, email: user.email, role: user.role } });
   } catch (e) { next(e); }
 });
