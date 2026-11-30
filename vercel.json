@@ -3,9 +3,7 @@
   "services": {
     "web": {
       "root": "apps/web",
-      "rewrites": [
-        { "source": "/(.*)", "destination": "/index.html" }
-      ]
+      "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
     },
     "api": {
       "root": "apps/api",

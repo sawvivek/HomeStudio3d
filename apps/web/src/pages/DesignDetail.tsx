@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import AccountHeader from '../components/AccountHeader';
 import { api } from '../lib/api';
 import { normalizeHex } from '../lib/colorResolver';
 
@@ -38,14 +39,11 @@ export default function DesignDetail() {
 
   return (
     <div className="app-shell">
-      <header className="topbar">
-        <Link to="/" className="brand" style={{ textDecoration: 'none', color: 'inherit' }}>
-          HOME<span>STUDIO</span> 3D
-        </Link>
+      <AccountHeader>
         <Link to="/designs" className="secondary" style={{ textDecoration: 'none' }}>
           Back to designs
         </Link>
-      </header>
+      </AccountHeader>
       <main className="page">
         {error ? (
           <p>{error}</p>

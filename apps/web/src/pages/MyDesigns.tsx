@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import AccountHeader from '../components/AccountHeader';
 import { api } from '../lib/api';
 
 const money = (paise: string) =>
@@ -24,14 +25,11 @@ export default function MyDesigns() {
 
   return (
     <div className="app-shell">
-      <header className="topbar">
-        <Link to="/" className="brand" style={{ textDecoration: 'none', color: 'inherit' }}>
-          HOME<span>STUDIO</span> 3D
-        </Link>
+      <AccountHeader>
         <Link to="/studio" className="pill" style={{ textDecoration: 'none' }}>
           Back to studio
         </Link>
-      </header>
+      </AccountHeader>
       <main className="page">
         <div className="eyebrow">Your saved work</div>
         <h1 style={{ fontFamily: 'Georgia,serif', fontWeight: 500 }}>My Designs</h1>

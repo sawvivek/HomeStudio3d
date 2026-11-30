@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { dashboardForRole, useCurrentUser } from '../components/AccountHeader';
 import ApartmentScene from '../components/ApartmentScene';
 import { api } from '../lib/api';
 import { normalizeHex, resolveColorInput } from '../lib/colorResolver';
@@ -99,6 +100,9 @@ export default function Studio() {
   const [searchParams, setSearchParams] = useSearchParams();
   const initialDesignId = searchParams.get('designId') ?? '';
   const requestedUnitId = searchParams.get('unitId') ?? '';
+  const hasToken = typeof window !== 'undefined' && Boolean(localStorage.getItem('hs_token'));
+  const { data: currentUser } = useCurrentUser();
+  const dashboardPath = currentUser ? dashboardForRole[currentUser.role] : '/dashboard';
 
   const unitType = useStudio((s) => s.unitType);
   const setUnitType = useStudio((s) => s.setUnitType);
@@ -432,6 +436,20 @@ export default function Studio() {
           <Link to="/designs" className="secondary hide-xs" style={{ textDecoration: 'none' }}>
             My designs
           </Link>
+          {hasToken ? (
+            <>
+              <Link to={dashboardPath} className="secondary hide-xs" style={{ textDecoration: 'none' }}>
+                Dashboard
+              </Link>
+              <Link to="/profile" className="secondary hide-xs" style={{ textDecoration: 'none' }}>
+                Profile
+              </Link>
+            </>
+          ) : (
+            <Link to="/login" className="secondary hide-xs" style={{ textDecoration: 'none' }}>
+              Sign in
+            </Link>
+          )}
           <button
             className="secondary"
             onClick={() => setLightingMode(nextLighting)}
@@ -646,6 +664,20 @@ export default function Studio() {
             <Link to="/designs" className="secondary small-btn" style={{ textDecoration: 'none', textAlign: 'center' }}>
               Saved
             </Link>
+            {hasToken ? (
+              <>
+                <Link to={dashboardPath} className="secondary small-btn" style={{ textDecoration: 'none', textAlign: 'center' }}>
+                  Dashboard
+                </Link>
+                <Link to="/profile" className="secondary small-btn" style={{ textDecoration: 'none', textAlign: 'center' }}>
+                  Profile
+                </Link>
+              </>
+            ) : (
+              <Link to="/login" className="secondary small-btn" style={{ textDecoration: 'none', textAlign: 'center' }}>
+                Sign in
+              </Link>
+            )}
             {hasCustomizations && (
               <button type="button" className="secondary small-btn" onClick={resetAllToDefaults}>
                 Reset
