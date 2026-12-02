@@ -4,7 +4,7 @@ const devHost = typeof window !== 'undefined' ? window.location.hostname : 'loca
 const defaultBaseUrl = import.meta.env.PROD ? '/api/v1' : `http://${devHost}:4000/api/v1`;
 
 export const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL ?? defaultBaseUrl,
+  baseURL: import.meta.env.PROD ? defaultBaseUrl : import.meta.env.VITE_API_URL ?? defaultBaseUrl,
 });
 
 api.interceptors.request.use((config) => {

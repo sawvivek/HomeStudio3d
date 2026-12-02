@@ -1,6 +1,8 @@
-﻿import type { ReactNode } from 'react';
+﻿import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Menu, X } from 'lucide-react';
 import { api } from '../lib/api';
 
 export type MeUser = {
@@ -30,8 +32,10 @@ export function useCurrentUser() {
     retry: false,
   });
 }
-
 export default function AccountHeader({ children }: { children?: ReactNode }) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuToggleRef = useRef<HTMLButtonElement>(null);
+  const navigationRef = useRef<HTMLElement>(null);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { data: user } = useCurrentUser();
@@ -44,6 +48,40 @@ export default function AccountHeader({ children }: { children?: ReactNode }) {
       ? 'Seller workspace'
       : 'Buyer workspace';
 
+  function closeMenu() {
+    setMenuOpen(false);
+    menuToggleRef.current?.focus();
+  }
+
+  function keepKeyboardFocusInMenu(event: ReactKeyboardEvent<HTMLElement>) {
+    if (!menuOpen || event.key !== 'Tab') return;
+    const links = Array.from(
+      navigationRef.current?.querySelectorAll<HTMLElement>('a[href], button:not([disabled])') ?? []
+    );
+    const lastLink = links.at(-1);
+    if (event.shiftKey && document.activeElement === menuToggleRef.current) {
+      event.preventDefault();
+      lastLink?.focus();
+    } else if (!event.shiftKey && document.activeElement === lastLink) {
+      event.preventDefault();
+      menuToggleRef.current?.focus();
+    }
+  }
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') closeMenu();
+    };
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [menuOpen]);
+
   function signOut() {
     localStorage.removeItem('hs_token');
     queryClient.clear();
@@ -51,11 +89,42 @@ export default function AccountHeader({ children }: { children?: ReactNode }) {
   }
 
   return (
-    <header className="topbar account-topbar">
-      <Link to="/" className="brand" style={{ textDecoration: 'none', color: 'inherit' }}>
+    <header
+      className={`topbar account-topbar ${menuOpen ? 'menu-open' : ''}`}
+      onKeyDown={keepKeyboardFocusInMenu}
+    >
+      <Link to="/" className="brand" style={{ textDecoration: 'none', color: 'inherit' }} onClick={closeMenu}>
         HOME<span>STUDIO</span> 3D
       </Link>
-      <nav className="account-navigation" aria-label="Account navigation">
+      <button
+        ref={menuToggleRef}
+        type="button"
+        className="account-menu-toggle"
+        aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+        aria-expanded={menuOpen}
+        aria-controls="account-navigation"
+        onClick={() => (menuOpen ? closeMenu() : setMenuOpen(true))}
+      >
+        {menuOpen ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
+      </button>
+      {menuOpen && (
+        <button
+          type="button"
+          className="account-menu-backdrop"
+          aria-label="Close navigation menu"
+          tabIndex={-1}
+          onClick={closeMenu}
+        />
+      )}
+      <nav
+        ref={navigationRef}
+        id="account-navigation"
+        className={`account-navigation ${menuOpen ? 'open' : ''}`}
+        aria-label="Account navigation"
+        onClick={(event) => {
+          if ((event.target as HTMLElement).closest('a, button')) closeMenu();
+        }}
+      >
         <div className="account-nav-links">
           <NavLink to="/" end className={({ isActive }) => `account-nav-link ${isActive ? 'active' : ''}`}>
             Home
@@ -74,25 +143,22 @@ export default function AccountHeader({ children }: { children?: ReactNode }) {
           )}
         </div>
         <div className="account-nav-actions">
-          {children}
           {hasToken ? (
             <>
               <NavLink to="/profile" className={({ isActive }) => `account-profile-link ${isActive ? 'active' : ''}`}>
-                {user?.name ? user.name.split(' ')[0] : 'Profile'}
+                Profile
               </NavLink>
-              {user && (
-                <span className={`account-role-badge ${user.role.toLowerCase()}`}>
-                  {user.role === 'SALES_EXECUTIVE' ? 'Seller' : user.role === 'ADMIN' ? 'Admin' : 'Buyer'}
-                </span>
-              )}
               <button type="button" className="account-signout" onClick={signOut}>
                 Sign out
               </button>
             </>
           ) : (
-            <Link to="/login" className="account-signin">
-              Sign in
-            </Link>
+            <>
+              {children}
+              <Link to="/login" className="account-signin">
+                Sign in
+              </Link>
+            </>
           )}
         </div>
       </nav>

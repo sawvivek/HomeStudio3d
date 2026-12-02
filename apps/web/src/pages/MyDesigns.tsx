@@ -30,7 +30,7 @@ export default function MyDesigns() {
           Back to studio
         </Link>
       </AccountHeader>
-      <main className="page">
+      <main className="page my-designs-page">
         <div className="eyebrow">Your saved work</div>
         <h1 style={{ fontFamily: 'Georgia,serif', fontWeight: 500 }}>My Designs</h1>
         <p className="muted">Saved apartment finishes and final prices.</p>
@@ -41,7 +41,7 @@ export default function MyDesigns() {
             <h3>No saved designs yet</h3>
             <p className="muted">Open the 3D studio, choose your colours and save your first design.</p>
             <Link to="/studio" className="primary" style={{ display: 'inline-block', textDecoration: 'none', marginTop: 12 }}>
-              Open 3D studio
+              Try 3D studio
             </Link>
           </div>
         )}

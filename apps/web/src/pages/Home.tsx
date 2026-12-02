@@ -60,12 +60,12 @@ export default function Home() {
                 Explore homes
               </Link>
               <Link className="secondary" to="/studio" style={{ textDecoration: 'none' }}>
-                Experience 3D
+                Try 3D studio
               </Link>
               {hasToken ? (
                 <>
                   <Link className="secondary" to={dashboardPath} style={{ textDecoration: 'none' }}>
-                    Open dashboard
+                    Open workspace
                   </Link>
                   <Link className="secondary" to="/profile" style={{ textDecoration: 'none' }}>
                     My profile
@@ -73,7 +73,7 @@ export default function Home() {
                 </>
               ) : (
                 <Link className="secondary" to="/login" style={{ textDecoration: 'none' }}>
-                  Account & Dashboard
+                  Sign in to account
                 </Link>
               )}
             </div>

@@ -12,8 +12,9 @@ Set these in **Vercel Project Settings → Environment Variables** (Production &
 - `DATABASE_URL` — hosted PostgreSQL URL (e.g., Neon, Supabase, or Vercel Storage Postgres)
 - `JWT_SECRET` — random string of at least 32 characters
 - `WEB_ORIGIN` — `*` (or your deployed Vercel origin)
-- `VITE_API_URL` — `/api/v1`
 - `NODE_ENV` — `production`
+
+In production, the web app always calls the API on the same origin at `/api/v1`; a stale `VITE_API_URL` value cannot redirect requests to localhost.
 
 ## Database Migration & Seed (One-Time Against Cloud Postgres)
 ```powershell

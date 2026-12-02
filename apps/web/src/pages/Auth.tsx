@@ -54,9 +54,13 @@ export default function Auth() {
       const role = response.data.user.role;
       navigate(role === 'ADMIN' ? '/admin' : role === 'SALES_EXECUTIVE' ? '/sales' : '/dashboard');
     } catch (requestError: unknown) {
-      const responseData = isAxiosError(requestError) ? requestError.response?.data : undefined;
+      const axiosError = isAxiosError(requestError) ? requestError : undefined;
+      const responseData = axiosError?.response?.data;
       setError(
-        responseData?.message ??
+        (!axiosError?.response && axiosError
+          ? 'Unable to reach the API. Make sure the API server is running and its database is connected.'
+          : undefined) ??
+          responseData?.message ??
           responseData?.error ??
           'Unable to continue. Check the API and database.'
       );

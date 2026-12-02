@@ -66,7 +66,10 @@ export default function BuyerDashboard() {
     <div className="app-shell">
       <AccountHeader>
         <Link to="/projects" className="secondary dashboard-header-link" style={{ textDecoration: 'none' }}>
-          Explore projects
+          Explore homes
+        </Link>
+        <Link to="/studio" className="pill dashboard-header-link" style={{ textDecoration: 'none' }}>
+          Try 3D studio
         </Link>
       </AccountHeader>
       <main className="page buyer-dashboard">
@@ -78,18 +81,18 @@ export default function BuyerDashboard() {
             <div className="dashboard-actions">
               <Link to="/studio" className="primary dashboard-action" style={{ textDecoration: 'none' }}>
                 <Sparkles size={16} aria-hidden="true" />
-                Open 3D studio
+                Try 3D studio
               </Link>
               <Link to="/projects" className="secondary dashboard-action" style={{ textDecoration: 'none' }}>
-                Explore projects
+                Explore homes
                 <ArrowUpRight size={15} aria-hidden="true" />
               </Link>
             </div>
           </div>
           <div className="dashboard-welcome-art" aria-hidden="true">
-            <div className="welcome-art-window" />
-            <div className="welcome-art-sofa" />
-            <span>Make room for what feels like you.</span>
+            <img src="/auth-living-room.png" alt="" />
+            <span className="dashboard-welcome-art-label">A space shaped around you</span>
+            <span className="dashboard-welcome-art-note">Explore finishes in your 3D studio</span>
           </div>
         </section>
 
