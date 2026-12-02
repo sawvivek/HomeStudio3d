@@ -24,17 +24,24 @@ function issueToken(user: { id: string; role: string }) {
 
 router.post('/register', async (req, res, next) => {
   try {
-    // Public registration allows Buyer or Seller (SALES_EXECUTIVE) only; Admin cannot be self-registered.
+    // Public registration is Buyer-only; elevated roles are provisioned by an administrator.
     const data = credentials
       .extend({
         name: z.string().trim().min(2).max(80),
         role: z.enum(['BUYER', 'SALES_EXECUTIVE']).default('BUYER'),
       })
       .parse(req.body);
+    // Sales roles are provisioned by an administrator, never by public signup.
+    if (data.role !== 'BUYER') {
+      return res.status(403).json({
+        error: 'ROLE_REQUIRES_ADMIN',
+        message: 'Seller accounts must be created or approved by an administrator.',
+      });
+    }
     const exists = await prisma.user.findUnique({ where: { email: data.email } });
     if (exists) return res.status(409).json({ error: 'EMAIL_EXISTS', message: 'An account with this email already exists.' });
     const user = await prisma.user.create({
-      data: { name: data.name, email: data.email, passwordHash: await bcrypt.hash(data.password, 12), role: data.role },
+      data: { name: data.name, email: data.email, passwordHash: await bcrypt.hash(data.password, 12), role: 'BUYER' },
     });
     res.status(201).json({ token: issueToken(user), user: { id: user.id, name: user.name, email: user.email, role: user.role } });
   } catch (e) { next(e); }

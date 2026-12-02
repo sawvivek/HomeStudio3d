@@ -83,96 +83,129 @@ export default function Auth() {
   }
 
   return (
-    <div className="app-shell">
-      <header className="topbar">
+    <div className="app-shell auth-app-shell">
+      <header className="topbar auth-topbar">
         <Link to="/" className="brand" style={{ textDecoration: 'none', color: 'inherit' }}>
           HOME<span>STUDIO</span> 3D
         </Link>
-        <Link to="/" className="muted">Back to home</Link>
+        <Link to="/" className="auth-home-link">Back to home</Link>
       </header>
-      <form className="form-wrap" onSubmit={submit}>
-        <div className="eyebrow">{mode === 'login' ? 'Welcome back' : 'Create your account'}</div>
-        <h2 style={{ fontFamily: 'Georgia,serif', fontWeight: 500, fontSize: 34 }}>
-          {mode === 'login' ? 'Sign in to your studio' : 'Join HomeStudio 3D'}
-        </h2>
-        <p className="muted" style={{ fontSize: 13 }}>
-          {mode === 'login'
-            ? 'Choose how you want to sign in: Buyer, Seller, or Admin.'
-            : 'Select whether you are joining as a Buyer or a Seller.'}
-        </p>
+      <main className="auth-layout">
+        <section className="auth-visual" aria-label="A bright, contemporary living room">
+          <div className="auth-visual-shade" />
+          <div className="auth-visual-copy">
+            <span className="auth-visual-kicker">A HOME THAT FEELS LIKE YOU</span>
+            <h2>Make room for the life you imagine.</h2>
+            <p>Explore thoughtful spaces, choose every detail, and bring your future home to life.</p>
+            <div className="auth-visual-note"><span /> Designed around the way you live</div>
+          </div>
+        </section>
 
-        <label>{mode === 'login' ? 'Sign in as' : 'Account type'}</label>
-        <div className="role-tabs" role="tablist" aria-label={mode === 'login' ? 'Sign in role' : 'Account type'}>
-          {(mode === 'login' ? LOGIN_ROLES : SIGNUP_ROLES).map((option) => {
-            const isSelected = mode === 'login' ? loginRole === option.role : registerRole === option.role;
-            return (
-              <button
-                key={option.role}
-                type="button"
-                role="tab"
-                aria-selected={isSelected}
-                className={`role-tab ${isSelected ? 'active' : ''}`}
-                onClick={() => {
-                  if (mode === 'login') setLoginRole(option.role);
-                  else setRegisterRole(option.role as SignupRole);
-                  setError('');
-                }}
-              >
-                {option.label}
-              </button>
-            );
-          })}
-        </div>
+        <section className="auth-form-panel">
+          <form className="auth-form" onSubmit={submit}>
+            <div className="eyebrow">{mode === 'login' ? 'Welcome back' : 'Create your account'}</div>
+            <h1 className="auth-title">
+              {mode === 'login' ? 'Sign in to your studio' : 'Join HomeStudio 3D'}
+            </h1>
+            <p className="auth-description">
+              {mode === 'login'
+                ? 'Choose how you want to sign in: Buyer, Seller, or Admin.'
+                : 'Select whether you are joining as a Buyer or a Seller.'}
+            </p>
 
-        {mode === 'register' && (
-          <>
-            <label htmlFor="auth-name">Full name</label>
-            <input id="auth-name" value={name} onChange={(event) => setName(event.target.value)} minLength={2} required />
-          </>
-        )}
-        <label htmlFor="auth-email">Email</label>
-        <input id="auth-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} required />
-        <label htmlFor="auth-password">Password</label>
-        <input
-          id="auth-password"
-          type="password"
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-          minLength={10}
-          required
-        />
-        <button className="primary" style={{ width: '100%' }} disabled={busy}>
-          {busy
-            ? 'Please wait…'
-            : mode === 'login'
-              ? `Sign in as ${activeLoginLabel}`
-              : `Create ${activeSignupLabel.toLowerCase()} account`}
-        </button>
-        {error && <p role="alert" style={{ color: '#b33', fontSize: 12 }}>{error}</p>}
-        {mode === 'login' && import.meta.env.DEV && (
-          <section aria-label="Local demo accounts" style={{ marginTop: 18 }}>
-            <p className="muted" style={{ fontSize: 12, marginBottom: 8 }}>Local demo accounts · password Demo@12345</p>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              {LOGIN_ROLES.map((account) => (
-                <button
-                  type="button"
-                  className="secondary"
-                  key={account.demoEmail}
-                  onClick={() => chooseDemoAccount(account)}
-                >
-                  Use {account.label}
-                </button>
-              ))}
+            <div className="auth-role-group">
+              <span className="auth-field-label" id="auth-role-label">
+                {mode === 'login' ? 'Sign in as' : 'Account type'}
+              </span>
+              <div className="role-tabs" role="tablist" aria-labelledby="auth-role-label">
+                {(mode === 'login' ? LOGIN_ROLES : SIGNUP_ROLES).map((option) => {
+                  const isSelected = mode === 'login' ? loginRole === option.role : registerRole === option.role;
+                  return (
+                    <button
+                      key={option.role}
+                      type="button"
+                      role="tab"
+                      aria-selected={isSelected}
+                      className={`role-tab ${isSelected ? 'active' : ''}`}
+                      onClick={() => {
+                        if (mode === 'login') setLoginRole(option.role);
+                        else setRegisterRole(option.role as SignupRole);
+                        setError('');
+                      }}
+                    >
+                      {option.label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          </section>
-        )}
-        <p className="muted" style={{ fontSize: 12, marginTop: 18 }}>
-          {mode === 'login' ? 'New to HomeStudio?' : 'Already registered?'}{' '}
-          <button type="button" className="link-button" onClick={toggleMode}>
-            {mode === 'login' ? 'Create an account' : 'Sign in'}
-          </button>
-        </p>
-      </form>
+
+            {mode === 'register' && (
+              <>
+                <label className="auth-field-label" htmlFor="auth-name">Full name</label>
+                <input
+                  id="auth-name"
+                  autoComplete="name"
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  minLength={2}
+                  required
+                />
+              </>
+            )}
+            <label className="auth-field-label" htmlFor="auth-email">Email address</label>
+            <input
+              id="auth-email"
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              required
+            />
+            <label className="auth-field-label" htmlFor="auth-password">Password</label>
+            <input
+              id="auth-password"
+              type="password"
+              autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              minLength={10}
+              required
+            />
+            <button className="primary auth-submit" disabled={busy}>
+              {busy
+                ? 'Please wait…'
+                : mode === 'login'
+                  ? `Sign in as ${activeLoginLabel}`
+                  : `Create ${activeSignupLabel.toLowerCase()} account`}
+            </button>
+            {error && <p className="auth-error" role="alert">{error}</p>}
+            {mode === 'login' && import.meta.env.DEV && (
+              <section className="auth-demo" aria-label="Local demo accounts">
+                <p>Local demo accounts <span>· password Demo@12345</span></p>
+                <div className="auth-demo-actions">
+                  {LOGIN_ROLES.map((account) => (
+                    <button
+                      type="button"
+                      className="secondary"
+                      key={account.demoEmail}
+                      onClick={() => chooseDemoAccount(account)}
+                    >
+                      Use {account.label}
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
+            <p className="auth-switch">
+              {mode === 'login' ? 'New to HomeStudio?' : 'Already registered?'}{' '}
+              <button type="button" className="link-button" onClick={toggleMode}>
+                {mode === 'login' ? 'Create an account' : 'Sign in'}
+              </button>
+            </p>
+          </form>
+        </section>
+      </main>
     </div>
   );
 }
