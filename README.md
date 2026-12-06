@@ -195,17 +195,17 @@ npm run dev
 
 ## Local demo accounts
 
-The seed script creates all accounts with this password:
+Open http://localhost:5173/login and use one of the local seed accounts below. All three accounts use the same password:
 
 **Password:** `Demo@12345`
 
-| Role | Email |
-|---|---|
-| Buyer | `buyer@homestudio.test` |
-| Sales Executive | `sales@homestudio.test` |
-| Administrator | `admin@homestudio.test` |
+| Role | Email | Password |
+|---|---|---|
+| Buyer | `buyer@homestudio.test` | `Demo@12345` |
+| Sales Executive | `sales@homestudio.test` | `Demo@12345` |
+| Administrator | `admin@homestudio.test` | `Demo@12345` |
 
-Public registration always assigns the `BUYER` role. Never expose the seeded Sales or Admin accounts in a public demo or production deployment.
+These credentials are for local development only. Public registration always assigns the `BUYER` role. Never expose the seeded Sales or Admin accounts in a public demo or production deployment.
 
 The demo Sales account is assigned to the demo Buyer account.
 

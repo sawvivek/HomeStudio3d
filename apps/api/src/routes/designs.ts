@@ -71,7 +71,29 @@ router.get('/', async (req: AuthRequest, res, next) => {
 
 router.get('/:id', async (req: AuthRequest, res, next) => {
   try {
-    const design = await prisma.design.findFirst({ where: { id: req.params.id, userId: req.user!.id }, select: { id: true, name: true, status: true, totalUpgradePaise: true, basePriceSnapshotPaise: true, createdAt: true, updatedAt: true, selections: { include: { surface: true, finish: true } }, unit: true } });
+    const where =
+      req.user!.role === 'ADMIN'
+        ? { id: req.params.id }
+        : req.user!.role === 'SALES_EXECUTIVE'
+          ? {
+              id: req.params.id,
+              OR: [{ userId: req.user!.id }, { user: { assignedBySales: { some: { salesId: req.user!.id } } } }],
+            }
+          : { id: req.params.id, userId: req.user!.id };
+    const design = await prisma.design.findFirst({
+      where,
+      select: {
+        id: true,
+        name: true,
+        status: true,
+        totalUpgradePaise: true,
+        basePriceSnapshotPaise: true,
+        createdAt: true,
+        updatedAt: true,
+        selections: { include: { surface: true, finish: true } },
+        unit: true,
+      },
+    });
     if (!design) return res.status(404).json({ error: 'NOT_FOUND' });
     res.json({ design });
   } catch (e) { next(e); }

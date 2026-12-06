@@ -3440,3 +3440,37 @@ button {
     gap: 7px;
   }
 }
+
+.admin-add-finish .admin-finish-create-grid {
+  grid-template-columns: 1.6fr 1fr 48px 1.2fr 1fr 1fr auto;
+}
+
+.admin-assignment-form {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.admin-assignment-form select {
+  flex: 1;
+  min-width: 190px;
+}
+
+.admin-unit-input {
+  width: 90px;
+  padding: 6px 8px;
+  border: 1px solid #e4dfd6;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.admin-unit-input.wide {
+  width: 130px;
+}
+
+@media (max-width: 900px) {
+  .admin-add-finish .admin-finish-create-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
