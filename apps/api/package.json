@@ -11,7 +11,7 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev --name init",
     "db:seed": "tsx prisma/seed.ts",
-    "test": "tsx --test src/services/pricing.test.ts",
+    "test": "tsx --test src/services/pricing.test.ts src/services/designPricing.test.ts",
     "db:studio": "prisma studio"
   },
   "dependencies": {

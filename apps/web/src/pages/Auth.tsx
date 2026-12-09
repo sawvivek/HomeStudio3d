@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { isAxiosError } from 'axios';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../lib/api';
 
 type UserRole = 'BUYER' | 'SALES_EXECUTIVE' | 'ADMIN';
@@ -25,15 +25,39 @@ const SIGNUP_ROLES: RoleOption<SignupRole>[] = [
 ];
 
 export default function Auth() {
-  const [mode, setMode] = useState<'login' | 'register'>('login');
-  const [loginRole, setLoginRole] = useState<UserRole>('BUYER');
-  const [registerRole, setRegisterRole] = useState<SignupRole>('BUYER');
+  const [searchParams] = useSearchParams();
+  const modeParam = searchParams.get('mode') === 'register' ? 'register' : 'login';
+  const roleParam = searchParams.get('role');
+  const redirectParam = searchParams.get('redirect');
+  const safeRedirect =
+    redirectParam && redirectParam.startsWith('/') && !redirectParam.startsWith('//') ? redirectParam : '';
+
+  const [mode, setMode] = useState<'login' | 'register'>(modeParam);
+  const [loginRole, setLoginRole] = useState<UserRole>(
+    roleParam === 'ADMIN' || roleParam === 'SALES_EXECUTIVE' || roleParam === 'BUYER' ? roleParam : 'BUYER'
+  );
+  const [registerRole, setRegisterRole] = useState<SignupRole>(
+    roleParam === 'SALES_EXECUTIVE' ? 'SALES_EXECUTIVE' : 'BUYER'
+  );
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    setMode(modeParam);
+    if (roleParam === 'SALES_EXECUTIVE') {
+      setLoginRole('SALES_EXECUTIVE');
+      setRegisterRole('SALES_EXECUTIVE');
+    } else if (roleParam === 'ADMIN') {
+      setLoginRole('ADMIN');
+    } else if (roleParam === 'BUYER') {
+      setLoginRole('BUYER');
+      setRegisterRole('BUYER');
+    }
+  }, [modeParam, roleParam]);
 
   const activeLoginLabel = LOGIN_ROLES.find((r) => r.role === loginRole)?.label ?? 'Buyer';
   const activeSignupLabel = SIGNUP_ROLES.find((r) => r.role === registerRole)?.label ?? 'Buyer';
@@ -52,7 +76,7 @@ export default function Auth() {
       );
       localStorage.setItem('hs_token', response.data.token);
       const role = response.data.user.role;
-      navigate(role === 'ADMIN' ? '/admin' : role === 'SALES_EXECUTIVE' ? '/sales' : '/dashboard');
+      navigate(safeRedirect || (role === 'ADMIN' ? '/admin' : role === 'SALES_EXECUTIVE' ? '/sales' : '/dashboard'));
     } catch (requestError: unknown) {
       const axiosError = isAxiosError(requestError) ? requestError : undefined;
       const responseData = axiosError?.response?.data;

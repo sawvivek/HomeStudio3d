@@ -14,6 +14,7 @@ export default function MyDesigns() {
   const [designs, setDesigns] = useState<any[]>([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   useEffect(() => {
     api
@@ -22,6 +23,19 @@ export default function MyDesigns() {
       .catch(() => setError('Sign in to view your saved designs.'))
       .finally(() => setLoading(false));
   }, []);
+
+  async function deleteDraft(id: string) {
+    setDeletingId(id);
+    setError('');
+    try {
+      await api.delete(`/designs/${id}`);
+      setDesigns((list) => list.filter((x) => x.id !== id));
+    } catch {
+      setError('Could not delete this design.');
+    } finally {
+      setDeletingId(null);
+    }
+  }
 
   return (
     <div className="app-shell">
@@ -57,9 +71,24 @@ export default function MyDesigns() {
               <p className="muted" style={{ fontSize: 11 }}>
                 Final Price · taxes excluded
               </p>
-              <Link to={`/designs/${d.id}`} className="secondary" style={{ display: 'inline-block', textDecoration: 'none', marginTop: 10 }}>
-                View details
-              </Link>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
+                <Link to={`/designs/${d.id}`} className="secondary" style={{ textDecoration: 'none' }}>
+                  View details
+                </Link>
+                <Link to={`/studio?designId=${d.id}`} className="primary" style={{ textDecoration: 'none' }}>
+                  {d.status === 'DRAFT' ? 'Edit in 3D' : 'Open in 3D'}
+                </Link>
+                {d.status === 'DRAFT' && (
+                  <button
+                    type="button"
+                    className="secondary"
+                    disabled={deletingId === d.id}
+                    onClick={() => void deleteDraft(d.id)}
+                  >
+                    {deletingId === d.id ? 'Removing…' : 'Delete'}
+                  </button>
+                )}
+              </div>
             </article>
           ))}
         </div>

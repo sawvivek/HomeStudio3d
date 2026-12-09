@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { dashboardForRole, useCurrentUser } from '../components/AccountHeader';
 import ApartmentScene from '../components/ApartmentScene';
@@ -139,15 +139,26 @@ export default function Studio() {
   const [toast, setToast] = useState('');
   const [designName, setDesignName] = useState('My Home Design');
   const [designId, setDesignId] = useState(initialDesignId);
+  const [designStatus, setDesignStatus] = useState<'DRAFT' | 'CONFIRMED' | ''>('');
+  const [designOwnerId, setDesignOwnerId] = useState('');
   const [saving, setSaving] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [mobilePanelOpen, setMobilePanelOpen] = useState(false);
   const [customColorInput, setCustomColorInput] = useState('');
   const [customColorError, setCustomColorError] = useState('');
+  const [previewOnlySlots, setPreviewOnlySlots] = useState<Record<string, boolean>>({});
+  const toastTimerRef = useRef<number | null>(null);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
-    window.setTimeout(() => setToast(''), 2200);
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => setToast(''), 2200);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    };
   }, []);
 
   const loadUnit = useCallback(
@@ -157,6 +168,7 @@ export default function Studio() {
       resetStore();
       setUnit(loadedUnit);
       setUnitType(toUnitType(loadedUnit.configuration));
+      setPreviewOnlySlots({});
 
       const surfaces = loadedUnit.rooms.flatMap((x) => x.surfaces);
       surfaces.forEach((s) => {
@@ -174,6 +186,8 @@ export default function Studio() {
       if (restoreDesign) {
         setDesignName(restoreDesign.name);
         setDesignId(restoreDesign.id);
+        setDesignStatus(restoreDesign.status ?? 'DRAFT');
+        setDesignOwnerId(restoreDesign.user?.id ?? '');
         for (const sel of restoreDesign.selections ?? []) {
           const matched = surfaces.find((s) => s.id === sel.surfaceId);
           if (matched && sel.finish) {
@@ -198,7 +212,9 @@ export default function Studio() {
     (async () => {
       try {
         const p = await api.get('/projects');
-        const unitList = (p.data.projects?.[0]?.units ?? []) as UnitSummary[];
+        const unitList = ((p.data.projects ?? []) as { units?: UnitSummary[] }[]).flatMap(
+          (proj) => proj.units ?? []
+        );
         if (!unitList.length) {
           throw new Error('No published sample apartment is available. Run the database migration and seed commands.');
         }
@@ -236,6 +252,8 @@ export default function Studio() {
     setLoading(true);
     setError('');
     setDesignId('');
+    setDesignStatus('');
+    setDesignOwnerId('');
     try {
       await loadUnit(target.id);
       setSearchParams({ unitId: target.id });
@@ -290,6 +308,7 @@ export default function Studio() {
     const cost = upgradeFor(surface, f);
     const hex = normalizeHex(f.colorHex ?? '#DED8CC');
     setSurfaceMaterial([surface.slotKey], hex, cost, f.id, f.name);
+    setPreviewOnlySlots((prev) => ({ ...prev, [surface.slotKey]: false }));
     setCustomColorError('');
     showToast(`${f.name} (${hex}) applied to ${room.toLowerCase()}`);
   }
@@ -317,7 +336,8 @@ export default function Studio() {
     const fallbackId = activeFinishId || surface.defaultFinishId || availableFinishes[0]?.id || '';
     const fallbackCost = surfaceUpgrades[surface.slotKey] ?? 0;
     setSurfaceMaterial([surface.slotKey], resolved.hex, fallbackCost, fallbackId, resolved.name);
-    showToast(`${resolved.name} (${resolved.hex}) applied to ${room.toLowerCase()}`);
+    setPreviewOnlySlots((prev) => ({ ...prev, [surface.slotKey]: true }));
+    showToast(`${resolved.name} (${resolved.hex}) previewed on ${room.toLowerCase()}`);
   }
 
   function handleCustomSubmit(e: FormEvent) {
@@ -337,6 +357,7 @@ export default function Studio() {
         );
       }
     });
+    setPreviewOnlySlots({});
     setCustomColorInput('');
     setCustomColorError('');
     showToast('Reset all colours to builder standard');
@@ -352,7 +373,12 @@ export default function Studio() {
     [allSurfaces, surfaceColors, selectedFinishes]
   );
 
-  async function saveDesign() {
+  const canUpdateDraft =
+    Boolean(designId) &&
+    designStatus !== 'CONFIRMED' &&
+    (!designOwnerId || !currentUser?.id || designOwnerId === currentUser.id);
+
+  async function saveDesign(saveAsNew = false) {
     if (!unit) return;
     setSaving(true);
     setError('');
@@ -360,10 +386,18 @@ export default function Studio() {
       const selections = allSurfaces
         .map((s) => ({ surfaceId: s.id, finishId: selectedFinishes[s.slotKey] ?? s.defaultFinishId }))
         .filter((x): x is { surfaceId: string; finishId: string } => Boolean(x.finishId));
-      const result = await api.post('/designs', { unitId: unit.id, name: designName, selections });
+
+      const updating = canUpdateDraft && !saveAsNew;
+      const result = updating
+        ? await api.patch(`/designs/${designId}`, { name: designName, selections })
+        : await api.post('/designs', { unitId: unit.id, name: designName, selections });
+
       setDesignId(result.data.design.id);
+      setDesignStatus(result.data.design.status ?? 'DRAFT');
+      if (currentUser?.id) setDesignOwnerId(currentUser.id);
+      setSearchParams({ unitId: unit.id, designId: result.data.design.id });
       saveLocal();
-      showToast('Design saved securely to your account');
+      showToast(updating ? 'Draft design updated' : 'Design saved securely to your account');
     } catch (e: any) {
       setError(
         e?.response?.data?.message ??
@@ -745,6 +779,11 @@ export default function Studio() {
             {customColorError && (
               <div style={{ color: '#a33', fontSize: 11, marginTop: 6 }}>{customColorError}</div>
             )}
+            {surface && previewOnlySlots[surface.slotKey] && (
+              <div style={{ color: '#8a6220', fontSize: 11, marginTop: 6, lineHeight: 1.4 }}>
+                Preview colour only — choose a catalogue swatch below to keep this finish when saving.
+              </div>
+            )}
           </form>
 
           <div className="side-title" style={{ marginTop: 16 }}>
@@ -798,11 +837,21 @@ export default function Studio() {
             <button
               className="primary"
               style={{ width: '100%', marginTop: 10 }}
-              onClick={saveDesign}
+              onClick={() => void saveDesign(false)}
               disabled={saving || !unit}
             >
-              {saving ? 'Saving…' : 'Save design'}
+              {saving ? 'Saving…' : canUpdateDraft ? 'Update draft design' : 'Save design'}
             </button>
+            {canUpdateDraft && (
+              <button
+                className="secondary"
+                style={{ width: '100%', marginTop: 8 }}
+                onClick={() => void saveDesign(true)}
+                disabled={saving || !unit}
+              >
+                Save as new copy
+              </button>
+            )}
             {designId && (
               <button
                 className="secondary"

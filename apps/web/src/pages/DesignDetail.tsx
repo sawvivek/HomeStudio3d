@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import AccountHeader from '../components/AccountHeader';
+import AccountHeader, { dashboardForRole, useCurrentUser } from '../components/AccountHeader';
 import { api } from '../lib/api';
 import { normalizeHex } from '../lib/colorResolver';
 
@@ -11,6 +11,7 @@ const money = (paise: string) =>
 
 export default function DesignDetail() {
   const { id } = useParams();
+  const { data: currentUser } = useCurrentUser();
   const [design, setDesign] = useState<any>(null);
   const [error, setError] = useState('');
   const [share, setShare] = useState('');
@@ -37,11 +38,21 @@ export default function DesignDetail() {
     ? (BigInt(design.basePriceSnapshotPaise) + BigInt(design.totalUpgradePaise)).toString()
     : '0';
 
+  const isOwner = !design?.user?.id || !currentUser?.id || design.user.id === currentUser.id;
+  const backPath =
+    currentUser && currentUser.role !== 'BUYER' ? dashboardForRole[currentUser.role] : '/designs';
+  const backLabel =
+    currentUser?.role === 'ADMIN'
+      ? 'Back to admin'
+      : currentUser?.role === 'SALES_EXECUTIVE'
+        ? 'Back to seller'
+        : 'Back to designs';
+
   return (
     <div className="app-shell">
       <AccountHeader>
-        <Link to="/designs" className="secondary" style={{ textDecoration: 'none' }}>
-          Back to designs
+        <Link to={backPath} className="secondary" style={{ textDecoration: 'none' }}>
+          {backLabel}
         </Link>
       </AccountHeader>
       <main className="page">
@@ -53,23 +64,41 @@ export default function DesignDetail() {
           <>
             <div className="eyebrow">{design.status}</div>
             <h1 style={{ fontFamily: 'Georgia,serif', fontWeight: 500 }}>{design.name}</h1>
-            <p className="muted">{design.unit.name} · Final Price</p>
+            <p className="muted">
+              {design.unit.project?.name ? `${design.unit.project.name} · ` : ''}
+              {design.unit.configuration} · {design.unit.name} · Final Price
+            </p>
+            {!isOwner && design.user && (
+              <p className="muted" style={{ fontSize: 13 }}>
+                Buyer: <strong>{design.user.name}</strong> ({design.user.email})
+              </p>
+            )}
             <h2>{money(finalPaise)}</h2>
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
               <Link to={`/studio?designId=${design.id}`} className="primary" style={{ textDecoration: 'none' }}>
                 Open in 3D Studio
               </Link>
-              <button className="secondary" onClick={makeShare}>
-                Create share link
-              </button>
+              {isOwner && (
+                <button className="secondary" onClick={makeShare}>
+                  Create share link
+                </button>
+              )}
             </div>
             {share && <p className="muted">{share}</p>}
             <div className="feature" style={{ maxWidth: 760, marginTop: 22 }}>
-              <h3>Colour & finish selections</h3>
+              <h3>Colour &amp; finish selections</h3>
               {design.selections.map((s: any) => (
                 <div
                   key={s.id}
-                  style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, padding: '12px 0', borderTop: '1px solid #eee' }}
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    flexWrap: 'wrap',
+                    gap: 8,
+                    padding: '12px 0',
+                    borderTop: '1px solid #eee',
+                  }}
                 >
                   <span>
                     {s.surface.name} · {s.surface.slotKey}

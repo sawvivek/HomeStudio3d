@@ -1,41 +1,115 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { ArrowRight, ChevronDown, Mail } from 'lucide-react';
 import AccountHeader, { dashboardForRole, useCurrentUser } from '../components/AccountHeader';
+import { api } from '../lib/api';
+import { formatInrFromPaise, type ProjectItem } from '../lib/catalog';
+
+const STEPS = [
+  {
+    num: '01',
+    title: 'Pick your apartment',
+    description: 'Browse verified residential projects and choose a 1 BHK, 2 BHK, or 3 BHK layout.',
+  },
+  {
+    num: '02',
+    title: 'Customize in real-time 3D',
+    description:
+      'Preview flooring, wall paints, and kitchen finishes in Dollhouse or Walkthrough view as Final Price updates live.',
+  },
+  {
+    num: '03',
+    title: 'Save, share & confirm',
+    description:
+      'Save drafts to your workspace, share read-only links with family, and confirm with your Home Advisor.',
+  },
+];
+
+const QUICK_FAQS = [
+  {
+    q: 'Can I explore the 3D Studio before creating an account?',
+    a: 'Yes. Open any apartment layout in the 3D Studio right away, and sign up as a Buyer whenever you want to save designs.',
+  },
+  {
+    q: 'How does Final Price update?',
+    a: 'Builder-standard finishes are included in the unit base price. Upgrading any room surface adds only the upgrade difference live.',
+  },
+  {
+    q: 'How do Buyers and Sellers collaborate?',
+    a: 'Buyers save and share draft configurations, while Sellers review assigned buyers on the Seller Workspace to confirm final orders.',
+  },
+];
 
 export default function Home() {
   const [finishMood, setFinishMood] = useState<'warm' | 'sage' | 'stone'>('warm');
   const hasToken = typeof window !== 'undefined' && Boolean(localStorage.getItem('hs_token'));
   const { data: currentUser } = useCurrentUser();
   const dashboardPath = currentUser ? dashboardForRole[currentUser.role] : '/dashboard';
-  const rolePresentation = currentUser?.role === 'ADMIN'
-    ? {
-        eyebrow: 'YOUR DESIGN PLATFORM, IN SYNC',
-        title: <>Shape better spaces.<br />Keep every detail clear.</>,
-        description: 'Manage projects, finish choices, and team access from one place.',
-        imageLabel: 'ADMIN VIEW · DESIGN CATALOGUE',
-        imageAlt: 'Contemporary apartment interior preview for managing the finish catalogue',
-      }
-    : currentUser?.role === 'SALES_EXECUTIVE'
+
+  const [projects, setProjects] = useState<ProjectItem[]>([]);
+  const [openFaq, setOpenFaq] = useState<number | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    api
+      .get('/projects')
+      .then((res) => {
+        if (active) setProjects(res.data.projects ?? []);
+      })
+      .catch(() => {
+        // Non-blocking: Studio and Explore routes work independently.
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const featuredUnits = useMemo(
+    () => projects.flatMap((project) => project.units.map((unit) => ({ project, unit }))).slice(0, 3),
+    [projects]
+  );
+
+  const rolePresentation =
+    currentUser?.role === 'ADMIN'
       ? {
-          eyebrow: 'DESIGN WITH YOUR CLIENTS',
-          title: <>Guide every choice.<br />See it come together.</>,
-          description: 'Review assigned buyer designs, confirm finish selections, and help each home feel personal.',
-          imageLabel: 'SELLER VIEW · CLIENT PREVIEW',
-          imageAlt: 'Contemporary apartment interior preview for reviewing client finish choices',
+          eyebrow: 'YOUR DESIGN PLATFORM, IN SYNC',
+          title: (
+            <>
+              Shape better spaces.
+              <br />
+              Keep every detail clear.
+            </>
+          ),
+          description: 'Manage projects, finish choices, unit pricing, and team access from your Admin Console.',
+          imageLabel: 'ADMIN VIEW · DESIGN CATALOGUE',
+          imageAlt: 'Contemporary apartment interior preview for managing the finish catalogue',
         }
-      : currentUser?.role === 'BUYER'
+      : currentUser?.role === 'SALES_EXECUTIVE'
         ? {
-            eyebrow: 'YOUR HOME, YOUR WAY',
-            title: <>Make space for<br />what feels like you.</>,
-            description: 'Explore your apartment in 3D, personalize finishes room by room, and keep an eye on the indicative price.',
-            imageLabel: 'BUYER VIEW · ROOM PREVIEW',
-            imageAlt: 'Sunlit contemporary living room with a calm neutral finish palette',
+            eyebrow: 'DESIGN WITH YOUR CLIENTS',
+            title: (
+              <>
+                Guide every choice.
+                <br />
+                See it come together.
+              </>
+            ),
+            description: 'Review assigned buyer designs and confirm finalized apartment finishes in one workspace.',
+            imageLabel: 'SELLER VIEW · CLIENT PREVIEW',
+            imageAlt: 'Contemporary apartment interior preview for reviewing client finish choices',
           }
         : {
-            eyebrow: 'A NEW WAY TO CHOOSE YOUR HOME',
-            title: <>Your future home.<br />Designed your way.</>,
-            description: 'Explore your apartment in 3D, personalize the finishes room by room, and see your final indicative price update live.',
-            imageLabel: 'INTERIOR PREVIEW',
+            eyebrow: '3D APARTMENT VISUALIZATION & CUSTOMIZATION',
+            title: (
+              <>
+                Your future home.
+                <br />
+                Designed your way.
+              </>
+            ),
+            description:
+              'Choose an apartment layout, customize floors, walls, and kitchens in real-time 3D, and track your live Final Price.',
+            imageLabel: 'INTERIOR PREVIEW · 3D STUDIO',
             imageAlt: 'Sunlit contemporary living room with a calm neutral finish palette',
           };
 
@@ -49,36 +123,34 @@ export default function Home() {
           Try 3D studio
         </Link>
       </AccountHeader>
-      <main>
-        <section className={`hero home-hero role-${currentUser?.role.toLowerCase() ?? 'guest'}`}>
+
+      <main className="landing-main">
+        {/* 1. HERO */}
+        <section className={`hero home-hero landing-container role-${currentUser?.role.toLowerCase() ?? 'guest'}`}>
           <div>
             <div className="eyebrow">{rolePresentation.eyebrow}</div>
             <h1>{rolePresentation.title}</h1>
             <p>{rolePresentation.description}</p>
-            <div style={{ display: 'flex', gap: 12, marginTop: 24, flexWrap: 'wrap' }}>
-              <Link className="pill" to="/projects" style={{ textDecoration: 'none' }}>
-                Explore homes
+            <div className="landing-cta-row">
+              <Link className="pill inline-action-link" to="/projects">
+                Explore homes &amp; onboarding
               </Link>
-              <Link className="secondary" to="/studio" style={{ textDecoration: 'none' }}>
+              <Link className="secondary inline-action-link" to="/studio">
                 Try 3D studio
               </Link>
-              {hasToken ? (
-                <>
-                  <Link className="secondary" to={dashboardPath} style={{ textDecoration: 'none' }}>
-                    Open workspace
-                  </Link>
-                  <Link className="secondary" to="/profile" style={{ textDecoration: 'none' }}>
-                    My profile
-                  </Link>
-                </>
-              ) : (
-                <Link className="secondary" to="/login" style={{ textDecoration: 'none' }}>
-                  Sign in to account
-                </Link>
-              )}
+              <Link
+                className="secondary inline-action-link"
+                to={hasToken ? dashboardPath : '/login?mode=register&role=BUYER'}
+              >
+                {hasToken ? 'Open workspace' : 'Create account'}
+              </Link>
             </div>
           </div>
-          <section className={`hero-art mood-${finishMood} role-${currentUser?.role.toLowerCase() ?? 'guest'}`} aria-label="Interior finish preview">
+
+          <section
+            className={`hero-art mood-${finishMood} role-${currentUser?.role.toLowerCase() ?? 'guest'}`}
+            aria-label="Interior finish preview"
+          >
             <img src="/auth-living-room.png" alt={rolePresentation.imageAlt} />
             <div className="hero-art-caption">
               <span className="hero-art-kicker">{rolePresentation.imageLabel}</span>
@@ -105,34 +177,137 @@ export default function Home() {
             </div>
           </section>
         </section>
-        <section id="how-it-works" className="feature-row">
-          <article className="feature">
-            <h3>Explore every room</h3>
-            <p>Move around a real-time 3D apartment and see the layout from different angles.</p>
-          </article>
-          <article className="feature">
-            <h3>Make it yours</h3>
-            <p>Try floor, wall and kitchen finishes and see your choices update instantly.</p>
-          </article>
-          <article className="feature">
-            <h3>Know the price</h3>
-            <p>See the final indicative price update live while you customize your future home.</p>
-          </article>
+
+        {/* 2. HOW IT WORKS */}
+        <section id="how-it-works" className="landing-section landing-container">
+          <div className="landing-section-head">
+            <div>
+              <div className="eyebrow">How it works</div>
+              <h2>Three simple steps to personalize your home</h2>
+            </div>
+            <Link to="/projects#onboarding-steps" className="secondary inline-action-link">
+              Detailed onboarding guide
+            </Link>
+          </div>
+          <div className="landing-steps-grid">
+            {STEPS.map((s) => (
+              <article className="feature landing-step-card" key={s.num}>
+                <div className="eyebrow">Step {s.num}</div>
+                <h3>{s.title}</h3>
+                <p>{s.description}</p>
+              </article>
+            ))}
+          </div>
         </section>
-        <section id="for-builders" className="feature-row">
-          <article className="feature">
-            <h3>For homebuyers</h3>
-            <p>Make confident finish decisions before your apartment is ready.</p>
-          </article>
-          <article className="feature">
-            <h3>For builders</h3>
-            <p>Manage a consistent catalogue and review customer selections.</p>
-          </article>
-          <article className="feature">
-            <h3>Transparent decisions</h3>
-            <p>See one clear final price while exploring the home.</p>
-          </article>
+
+        {/* 3. FEATURED APARTMENTS */}
+        {featuredUnits.length > 0 && (
+          <section className="landing-section landing-container" aria-labelledby="featured-homes-title">
+            <div className="landing-section-head">
+              <div>
+                <div className="eyebrow">Start customizing</div>
+                <h2 id="featured-homes-title">Choose an apartment to open in 3D</h2>
+              </div>
+              <Link to="/projects" className="secondary inline-action-link">
+                <span>View all residences</span>
+                <ArrowRight size={14} aria-hidden="true" />
+              </Link>
+            </div>
+            <div className="landing-units-grid">
+              {featuredUnits.map(({ project, unit }) => (
+                <article className="project-card landing-unit-card" key={unit.id}>
+                  <div className="landing-unit-meta">
+                    <span className="landing-unit-tag">{unit.configuration}</span>
+                    <span className="muted" style={{ fontSize: 12 }}>
+                      {unit.areaSqFt} sq. ft.
+                    </span>
+                  </div>
+                  <div className="eyebrow">{project.name}</div>
+                  <h3>
+                    {unit.configuration} · {unit.name}
+                  </h3>
+                  <p className="muted">{project.location}</p>
+                  <div className="landing-unit-bottom">
+                    <div>
+                      <small className="muted">Starting Final Price</small>
+                      <strong>{formatInrFromPaise(unit.basePricePaise)}</strong>
+                    </div>
+                    <Link to={`/studio?unitId=${unit.id}`} className="primary inline-action-link">
+                      Customize {unit.configuration}
+                    </Link>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* 4. FAQ & CUSTOMER SUPPORT */}
+        <section id="support" className="landing-section landing-container">
+          <div className="landing-section-head">
+            <div>
+              <div className="eyebrow">FAQ &amp; support</div>
+              <h2>Quick answers &amp; onboarding assistance</h2>
+            </div>
+          </div>
+
+          <div className="landing-support-grid">
+            <div className="onboarding-faq-list">
+              {QUICK_FAQS.map((item, idx) => {
+                const isOpen = openFaq === idx;
+                return (
+                  <div key={item.q} className={`feature onboarding-faq-item ${isOpen ? 'open' : ''}`}>
+                    <button
+                      type="button"
+                      className="onboarding-faq-trigger"
+                      aria-expanded={isOpen}
+                      onClick={() => setOpenFaq(isOpen ? null : idx)}
+                    >
+                      <strong>{item.q}</strong>
+                      <ChevronDown size={16} className={isOpen ? 'rotated' : ''} />
+                    </button>
+                    {isOpen && <p className="muted onboarding-faq-answer">{item.a}</p>}
+                  </div>
+                );
+              })}
+            </div>
+
+            <aside className="feature landing-contact-card">
+              <div className="eyebrow">Customer support</div>
+              <h3>Need help getting started?</h3>
+              <p className="muted">
+                Reach our onboarding team or create a free Buyer or Seller account to begin.
+              </p>
+              <div className="landing-contact-actions">
+                <a href="mailto:support@homestudio3d.app" className="secondary inline-action-link">
+                  <Mail size={14} aria-hidden="true" />
+                  <span>support@homestudio3d.app</span>
+                </a>
+                <div className="landing-contact-buttons">
+                  <Link to="/login?mode=register&role=BUYER" className="primary inline-action-link">
+                    Buyer Sign Up
+                  </Link>
+                  <Link to="/login?mode=register&role=SALES_EXECUTIVE" className="secondary inline-action-link">
+                    Seller Sign Up
+                  </Link>
+                </div>
+              </div>
+            </aside>
+          </div>
         </section>
+
+        {/* FOOTER */}
+        <footer className="landing-footer landing-container">
+          <div className="brand">
+            HOME<span>STUDIO</span> 3D
+          </div>
+          <div className="landing-footer-links">
+            <Link to="/projects">Residences &amp; Onboarding</Link>
+            <Link to="/studio">3D Studio</Link>
+            <Link to="/login?mode=register">Create Account</Link>
+            <Link to="/login">Sign In</Link>
+          </div>
+        </footer>
       </main>
     </div>
   );
